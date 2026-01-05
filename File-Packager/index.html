@@ -1,0 +1,126 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>File-Packager Web UI</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 40px; }
+      form { max-width: 720px; }
+      .row { margin-bottom: 12px; }
+      label { display:block; margin-bottom:4px; font-weight:600 }
+    </style>
+  </head>
+  <body>
+    <h1>File-Packager — Web UI</h1>
+    <form id="packForm" enctype="multipart/form-data">
+      <div class="row">
+        <label for="process_date">Process Date (optional, DD-MON-YY)</label>
+        <input id="process_date" name="process_date" type="text" placeholder="03-JUN-25" />
+      </div>
+      <div class="row">
+        <label for="base">Base directory (optional) — if blank a temporary base will be used</label>
+        <input id="base" name="base" type="text" placeholder="(leave empty for temp base)" />
+      </div>
+      <div class="row">
+        <label for="files">Files to include in patch (choose one or more)</label>
+        <input id="files" name="files" type="file" multiple />
+      </div>
+      <div class="row">
+        <label for="script_path">Path to script (optional) — defaults to Downloads/common_1.py</label>
+        <input id="script_path" name="script_path" type="text" placeholder="C:\\path\\to\\common_1.py" />
+      </div>
+      <div class="row">
+        <button id="runBtn" type="button">Run</button>
+      </div>
+    </form>
+    <hr />
+    <div id="status" style="display:none;">
+      <h2>Job</h2>
+      <div><strong>Job ID:</strong> <span id="jobid"></span></div>
+      <div><strong>Command:</strong> <pre id="cmd"></pre></div>
+      <h3>Live Output</h3>
+      <pre id="log" style="background:#111;color:#0f0;padding:12px;height:300px;overflow:auto"></pre>
+      <div id="downloads"></div>
+      <div><button id="backBtn">New Run</button></div>
+    </div>
+    <hr />
+    <p>After running, you'll see live output and download links when the job finishes.</p>
+    <script>
+      const form = document.getElementById('packForm');
+      const runBtn = document.getElementById('runBtn');
+      const statusDiv = document.getElementById('status');
+      const jobidSpan = document.getElementById('jobid');
+      const cmdPre = document.getElementById('cmd');
+      const logPre = document.getElementById('log');
+      const downloadsDiv = document.getElementById('downloads');
+      const backBtn = document.getElementById('backBtn');
+
+      runBtn.addEventListener('click', async () => {
+        runBtn.disabled = true;
+        const data = new FormData();
+        const files = document.getElementById('files').files;
+        for (let i = 0; i < files.length; i++) data.append('files', files[i]);
+        data.append('process_date', document.getElementById('process_date').value);
+        data.append('base', document.getElementById('base').value);
+        data.append('script_path', document.getElementById('script_path').value);
+
+        const resp = await fetch('/start', { method: 'POST', body: data });
+        if (!resp.ok) {
+          const err = await resp.json().catch(()=>null);
+          alert('Error starting job: ' + (err && err.error ? err.error : resp.statusText));
+          runBtn.disabled = false;
+          return;
+        }
+        const j = await resp.json();
+        const jobid = j.jobid;
+        jobidSpan.textContent = jobid;
+        statusDiv.style.display = 'block';
+        // start polling
+        poll(jobid);
+      });
+
+      backBtn.addEventListener('click', ()=>{
+        statusDiv.style.display = 'none';
+        logPre.textContent = '';
+        downloadsDiv.innerHTML = '';
+        runBtn.disabled = false;
+      });
+
+      let pollTimer = null;
+      async function poll(jobid){
+        try{
+          const res = await fetch('/status/' + jobid);
+          if (!res.ok) throw new Error('Status fetch failed');
+          const j = await res.json();
+          cmdPre.textContent = j.cmd || '';
+          logPre.textContent = j.stdout || '';
+          logPre.scrollTop = logPre.scrollHeight;
+          if (j.status === 'finished' || j.status === 'error'){
+            // show downloads
+            downloadsDiv.innerHTML = '';
+            if (j.downloads && j.downloads.length){
+              const ul = document.createElement('ul');
+              j.downloads.forEach(name => {
+                const li = document.createElement('li');
+                const a = document.createElement('a');
+                a.href = '/download/' + jobid + '/' + encodeURIComponent(name);
+                a.textContent = name;
+                li.appendChild(a);
+                ul.appendChild(li);
+              });
+              downloadsDiv.appendChild(ul);
+            } else {
+              downloadsDiv.textContent = 'No artifacts produced or not available.';
+            }
+            return;
+          }
+          // continue polling
+          pollTimer = setTimeout(()=>poll(jobid), 1000);
+        }catch(e){
+          console.error(e);
+          pollTimer = setTimeout(()=>poll(jobid), 2000);
+        }
+      }
+    </script>
+  </body>
+</html>

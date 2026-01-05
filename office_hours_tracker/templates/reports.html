@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Office Hours Tracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                <i class="bi bi-bar-chart me-2"></i>
+                Reports & Analytics
+            </h1>
+            <a href="{{ url_for('export_reports') }}" class="btn btn-success">
+                <i class="bi bi-download me-1"></i>
+                Export CSV
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-primary">
+            <div class="card-body text-center">
+                <h3 class="card-title">{{ customer_summary | length }}</h3>
+                <p class="card-text mb-0">Active Customers</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success">
+            <div class="card-body text-center">
+                <h3 class="card-title">
+                    {{ customer_summary.values() | sum(attribute='total_hours') | round(1) }}h
+                </h3>
+                <p class="card-text mb-0">Total Hours Logged</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info">
+            <div class="card-body text-center">
+                <h3 class="card-title">
+                    {{ customer_summary.values() | sum(attribute='manual_hours') | round(1) }}h
+                </h3>
+                <p class="card-text mb-0">Manual Entries</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-warning">
+            <div class="card-body text-center">
+                <h3 class="card-title">
+                    {{ customer_summary.values() | sum(attribute='teams_hours') | round(1) }}h
+                </h3>
+                <p class="card-text mb-0">Teams Meetings</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row mb-4">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-pie-chart me-2"></i>
+                    Hours by Customer
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="reportsCustomerChart" style="max-height: 350px;"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-graph-up me-2"></i>
+                    Monthly Trend
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="reportsMonthlyChart" style="max-height: 350px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customer Summary Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-table me-2"></i>
+                    Customer Summary
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if customer_summary %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Customer</th>
+                                    <th>Company</th>
+                                    <th class="text-center">Total Entries</th>
+                                    <th class="text-center">Total Hours</th>
+                                    <th class="text-center">Manual Hours</th>
+                                    <th class="text-center">Teams Hours</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for customer_id, summary in customer_summary.items() %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ summary.customer.name }}</strong>
+                                        <small class="text-muted d-block">{{ summary.customer.email }}</small>
+                                    </td>
+                                    <td>
+                                        {% if summary.customer.company %}
+                                            {{ summary.customer.company }}
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-secondary">{{ summary.total_entries }}</span>
+                                    </td>
+                                    <td class="text-center">
+                                        <strong>{{ summary.total_hours }}h</strong>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-success">{{ summary.manual_hours }}h</span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-info">{{ summary.teams_hours }}h</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('time_entries', customer_id=customer_id) }}" 
+                                           class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-eye me-1"></i>
+                                            View Entries
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-bar-chart" style="font-size: 4rem; opacity: 0.3;"></i>
+                        <h4 class="mt-3 text-muted">No data to report</h4>
+                        <p class="text-muted">Add customers and time entries to see reports.</p>
+                        <div class="mt-3">
+                            <a href="{{ url_for('customers') }}" class="btn btn-primary me-2">
+                                <i class="bi bi-person-plus me-1"></i>
+                                Add Customer
+                            </a>
+                            <a href="{{ url_for('time_entries') }}" class="btn btn-outline-primary">
+                                <i class="bi bi-plus-circle me-1"></i>
+                                Log Time
+                            </a>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Breakdown -->
+{% if monthly_data %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-calendar3 me-2"></i>
+                    Monthly Breakdown
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for month, hours in monthly_data %}
+                    <div class="col-lg-2 col-md-3 col-sm-4 col-6 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center py-2">
+                                <h6 class="card-title mb-1">{{ month }}</h6>
+                                <h4 class="text-primary mb-0">{{ hours | round(1) }}h</h4>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+    // Load charts on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadReportsCustomerChart();
+        loadReportsMonthlyChart();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if entry %}Edit Time Entry{% else %}Add Time Entry{% endif %} - Office Hours Tracker
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="bi bi-{% if entry %}pencil{% else %}plus-circle{% endif %} me-2"></i>
+            {% if entry %}Edit Time Entry{% else %}Add Time Entry{% endif %}
+        </h1>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    {% if entry %}
+                        Edit Entry for {{ entry.customer.name }} - {{ entry.date.strftime('%Y-%m-%d') }}
+                    {% else %}
+                        Time Entry Information
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.customer_id.label(class="form-label") }}
+                            {{ form.customer_id() }}
+                            {% if form.customer_id.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.customer_id.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            {% if not form.customer_id.choices[1:] %}
+                            <div class="alert alert-warning mt-2">
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                No customers available. 
+                                <a href="{{ url_for('add_customer') }}" class="alert-link">Add a customer first</a>.
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            {{ form.date.label(class="form-label") }}
+                            {{ form.date() }}
+                            {% if form.date.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.date.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.hours.label(class="form-label") }}
+                        <div class="input-group">
+                            {{ form.hours() }}
+                            <span class="input-group-text">hours</span>
+                        </div>
+                        {% if form.hours.errors %}
+                            <div class="text-danger mt-1">
+                                {% for error in form.hours.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">
+                            Enter hours worked (e.g., 2.5 for 2 hours and 30 minutes)
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.description.label(class="form-label") }}
+                        {{ form.description() }}
+                        {% if form.description.errors %}
+                            <div class="text-danger mt-1">
+                                {% for error in form.description.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">
+                            Optional: Describe the work performed during these hours
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{{ url_for('view_entries') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Back to Entries
+                        </a>
+                        <button type="submit" class="btn btn-primary" {% if not form.customer_id.choices[1:] %}disabled{% endif %}>
+                            <i class="bi bi-{% if entry %}check2{% else %}plus{% endif %} me-1"></i>
+                            {% if entry %}Update Entry{% else %}Add Entry{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Quick Time Buttons -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="bi bi-lightning me-2"></i>Quick Hour Selection
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-auto mb-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="setHours(0.5)">30 min</button>
+                    </div>
+                    <div class="col-auto mb-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="setHours(1)">1 hour</button>
+                    </div>
+                    <div class="col-auto mb-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="setHours(1.5)">1.5 hours</button>
+                    </div>
+                    <div class="col-auto mb-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="setHours(2)">2 hours</button>
+                    </div>
+                    <div class="col-auto mb-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="setHours(4)">4 hours</button>
+                    </div>
+                    <div class="col-auto mb-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="setHours(8)">8 hours</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function setHours(hours) {
+    document.getElementById('hours').value = hours;
+}
+
+// Set today's date as default if no date is set
+document.addEventListener('DOMContentLoaded', function() {
+    const dateField = document.getElementById('date');
+    if (!dateField.value) {
+        const today = new Date();
+        const todayStr = today.getFullYear() + '-' + 
+                        String(today.getMonth() + 1).padStart(2, '0') + '-' + 
+                        String(today.getDate()).padStart(2, '0');
+        dateField.value = todayStr;
+    }
+});
+</script>
+{% endblock %}

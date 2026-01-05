@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Office Hours Tracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="bi bi-speedometer2 me-2"></i>
+            Dashboard
+        </h1>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-primary">
+            <div class="card-body text-center">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="card-title mb-1">{{ total_customers }}</h3>
+                        <p class="card-text mb-0">Total Customers</p>
+                    </div>
+                    <i class="bi bi-people-fill" style="font-size: 2rem; opacity: 0.7;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success">
+            <div class="card-body text-center">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="card-title mb-1">{{ total_hours }}</h3>
+                        <p class="card-text mb-0">Total Hours</p>
+                    </div>
+                    <i class="bi bi-clock-fill" style="font-size: 2rem; opacity: 0.7;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info">
+            <div class="card-body text-center">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="card-title mb-1">{{ weekly_hours }}</h3>
+                        <p class="card-text mb-0">This Week</p>
+                    </div>
+                    <i class="bi bi-calendar-week-fill" style="font-size: 2rem; opacity: 0.7;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-warning">
+            <div class="card-body text-center">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="card-title mb-1">{{ top_customers|length }}</h3>
+                        <p class="card-text mb-0">Active Customers</p>
+                    </div>
+                    <i class="bi bi-person-check-fill" style="font-size: 2rem; opacity: 0.7;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-pie-chart me-2"></i>
+                    Time by Customer
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="customerHoursChart" style="max-height: 300px;"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-graph-up me-2"></i>
+                    Monthly Trend
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="monthlyTrendChart" style="max-height: 300px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Content Row -->
+<div class="row">
+    <!-- Top Customers -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-trophy me-2"></i>
+                    Top Customers by Hours
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if top_customers %}
+                    {% for customer in top_customers %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <strong>{{ customer.name }}</strong>
+                                {% if customer.company %}
+                                    <small class="text-muted d-block">{{ customer.company }}</small>
+                                {% endif %}
+                            </div>
+                            <span class="badge bg-primary">{{ customer.hours }}h</span>
+                        </div>
+                        {% if not loop.last %}<hr class="my-2">{% endif %}
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-info-circle me-1"></i>
+                        No customer data available yet
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Activity -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-activity me-2"></i>
+                    Recent Activity
+                </h5>
+                <a href="{{ url_for('time_entries') }}" class="btn btn-sm btn-outline-primary">
+                    View All <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="card-body">
+                {% if recent_entries %}
+                    {% for entry in recent_entries %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <div class="d-flex align-items-center">
+                                    {% if entry.entry_type == 'teams' %}
+                                        <i class="bi bi-microsoft-teams text-info me-2"></i>
+                                    {% else %}
+                                        <i class="bi bi-pencil text-success me-2"></i>
+                                    {% endif %}
+                                    <strong>{{ (entry.duration_minutes / 60) | round(1) }}h</strong>
+                                </div>
+                                <small class="text-muted">
+                                    {{ entry.start_time | replace('T', ' ') | replace('Z', '') | truncate(16, True) }}
+                                </small>
+                            </div>
+                            <span class="badge bg-secondary">{{ entry.entry_type }}</span>
+                        </div>
+                        {% if not loop.last %}<hr class="my-2">{% endif %}
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-clock me-1"></i>
+                        No recent activity
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-lightning me-2"></i>
+                    Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('customers') }}" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-person-plus me-1"></i>
+                            Add Customer
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('time_entries') }}" class="btn btn-outline-success w-100">
+                            <i class="bi bi-plus-circle me-1"></i>
+                            Log Time
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <button onclick="syncTeamsData()" class="btn btn-outline-info w-100">
+                            <i class="bi bi-arrow-clockwise me-1"></i>
+                            Sync Teams
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('reports') }}" class="btn btn-outline-warning w-100">
+                            <i class="bi bi-download me-1"></i>
+                            Export Report
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+    // Load charts on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadCustomerHoursChart();
+        loadMonthlyTrendChart();
+    });
+</script>
+{% endblock %}

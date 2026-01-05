@@ -1,0 +1,51 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Patch Builder</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 2rem; }
+    .flash { padding: .75rem 1rem; border: 1px solid #f5c2c7; background: #f8d7da; color: #842029; margin-bottom: 1rem; }
+    label { display: block; margin-top: 1rem; font-weight: 600; }
+    input[type="text"], input[type="file"] { width: 400px; padding: .4rem; }
+    button { margin-top: 1.5rem; padding: .5rem 1rem; font-size: 1rem; }
+    small { color: #666; }
+  </style>
+</head>
+<body>
+  <h1>MDMS Patch Builder</h1>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="flash">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <form method="post" action="{{ url_for('run_pipeline') }}" enctype="multipart/form-data">
+    <label>Base directory name (will be created):
+      <input type="text" name="base" placeholder="e.g., HOTPATCH_2026_01_02" required>
+    </label>
+
+    <label>Process date (optional) <small>format: DD-MON-YY (e.g., 03-JUN-25)</small>
+      <input type="text" name="process_date" placeholder="03-JUN-25">
+    </label>
+
+    <label>Files to include (select multiple):
+      <input type="file" name="files" multiple required>
+    </label>
+
+    <button type="submit">Build & Download ZIP</button>
+  </form>
+
+  <p style="margin-top:2rem;color:#555;">
+    Notes:
+    <ul>
+      <li>If <code>wrap</code> is not installed, we use a safe shim that copies <code>iname</code> to <code>oname</code> so your flow proceeds.</li>
+      <li>.pkb files are wrapped (or treated as wrapped), moved to <code>source/packages</code>, then renamed back to their original name, and the original unwrapped file is deleted after success.</li>
+      <li>.sh files go to <code>source/bin</code>; all others go to <code>source/data</code>.</li>
+    </ul>
+  </p>
+</body>
+</html>

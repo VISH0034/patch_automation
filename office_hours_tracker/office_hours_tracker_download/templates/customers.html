@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Customers - Office Hours Tracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                <i class="bi bi-people me-2"></i>Customers
+            </h1>
+            <a href="{{ url_for('add_customer') }}" class="btn btn-primary">
+                <i class="bi bi-person-plus me-2"></i>Add New Customer
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if customers %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table id="customersTable" class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Company</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Total Entries</th>
+                                <th>Total Hours</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for customer in customers %}
+                            <tr>
+                                <td>
+                                    <strong>{{ customer.name }}</strong>
+                                    <br>
+                                    <small class="text-muted">Added {{ customer.created_at.strftime('%Y-%m-%d') }}</small>
+                                </td>
+                                <td>{{ customer.company or '-' }}</td>
+                                <td>
+                                    {% if customer.email %}
+                                        <a href="mailto:{{ customer.email }}">{{ customer.email }}</a>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if customer.phone %}
+                                        <a href="tel:{{ customer.phone }}">{{ customer.phone }}</a>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ customer.time_entries|length }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">
+                                        {{ "%.1f"|format(customer.time_entries|sum(attribute='hours') or 0) }}h
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a href="{{ url_for('edit_customer', customer_id=customer.id) }}" 
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button type="button" 
+                                                class="btn btn-sm btn-outline-danger" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#deleteModal{{ customer.id }}">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                    
+                                    <!-- Delete Confirmation Modal -->
+                                    <div class="modal fade" id="deleteModal{{ customer.id }}" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">Confirm Deletion</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p>Are you sure you want to delete customer "<strong>{{ customer.name }}</strong>"?</p>
+                                                    {% if customer.time_entries %}
+                                                    <div class="alert alert-warning">
+                                                        <i class="bi bi-exclamation-triangle me-2"></i>
+                                                        This will also delete <strong>{{ customer.time_entries|length }}</strong> 
+                                                        associated time entries totaling 
+                                                        <strong>{{ "%.1f"|format(customer.time_entries|sum(attribute='hours')) }} hours</strong>.
+                                                    </div>
+                                                    {% endif %}
+                                                    <p class="text-muted">This action cannot be undone.</p>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                    <form method="POST" action="{{ url_for('delete_customer', customer_id=customer.id) }}" class="d-inline">
+                                                        <button type="submit" class="btn btn-danger">
+                                                            <i class="bi bi-trash me-1"></i>Delete Customer
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-people text-muted" style="font-size: 4rem;"></i>
+                <h4 class="text-muted mt-3">No Customers Yet</h4>
+                <p class="text-muted">Add your first customer to start tracking office hours.</p>
+                <a href="{{ url_for('add_customer') }}" class="btn btn-primary btn-lg">
+                    <i class="bi bi-person-plus me-2"></i>Add Your First Customer
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if customers %}
+<script>
+$(document).ready(function() {
+    $('#customersTable').DataTable({
+        "pageLength": 25,
+        "order": [[ 0, "asc" ]],
+        "columnDefs": [
+            { "orderable": false, "targets": 6 }
+        ]
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

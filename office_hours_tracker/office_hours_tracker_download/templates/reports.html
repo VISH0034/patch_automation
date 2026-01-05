@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Office Hours Tracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="bi bi-bar-chart me-2"></i>Reports
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-funnel me-2"></i>Generate Report
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            {{ form.start_date.label(class="form-label") }}
+                            {{ form.start_date() }}
+                            {% if form.start_date.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.start_date.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            {{ form.end_date.label(class="form-label") }}
+                            {{ form.end_date() }}
+                            {% if form.end_date.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.end_date.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            {{ form.customer_id.label(class="form-label") }}
+                            {{ form.customer_id() }}
+                            {% if form.customer_id.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.customer_id.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-outline-secondary" onclick="setDateRange('week')">This Week</button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="setDateRange('month')">This Month</button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="setDateRange('quarter')">This Quarter</button>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search me-1"></i>Generate Report
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if entries %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-table me-2"></i>Report Results
+                </h5>
+                <div>
+                    <span class="badge bg-primary me-2">{{ entries|length }} entries</span>
+                    <span class="badge bg-success">{{ "%.1f"|format(total_hours) }} total hours</span>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if entries %}
+                <div class="table-responsive">
+                    <table id="reportTable" class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Customer</th>
+                                <th>Date</th>
+                                <th>Hours</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in entries %}
+                            <tr>
+                                <td>
+                                    <strong>{{ entry.customer.name }}</strong>
+                                    {% if entry.customer.company %}
+                                        <br><small class="text-muted">{{ entry.customer.company }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ entry.date.strftime('%Y-%m-%d') }}
+                                    <br><small class="text-muted">{{ entry.date.strftime('%A') }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">{{ "%.1f"|format(entry.hours) }}h</span>
+                                </td>
+                                <td>
+                                    {% if entry.description %}
+                                        {{ entry.description }}
+                                    {% else %}
+                                        <em class="text-muted">No description</em>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-info">
+                                <th colspan="2">Total</th>
+                                <th>
+                                    <span class="badge bg-success fs-6">{{ "%.1f"|format(total_hours) }}h</span>
+                                </th>
+                                <th></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                
+                <!-- Summary by Customer -->
+                {% set customer_summary = {} %}
+                {% for entry in entries %}
+                    {% set _ = customer_summary.update({entry.customer.name: customer_summary.get(entry.customer.name, 0) + entry.hours}) %}
+                {% endfor %}
+                
+                {% if customer_summary|length > 1 %}
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <h6>Summary by Customer</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Customer</th>
+                                        <th>Total Hours</th>
+                                        <th>Percentage</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for customer, hours in customer_summary.items() %}
+                                    <tr>
+                                        <td>{{ customer }}</td>
+                                        <td>
+                                            <span class="badge bg-primary">{{ "%.1f"|format(hours) }}h</span>
+                                        </td>
+                                        <td>
+                                            <div class="progress" style="height: 20px;">
+                                                <div class="progress-bar" role="progressbar" 
+                                                     style="width: {{ (hours / total_hours * 100)|round(1) }}%">
+                                                    {{ (hours / total_hours * 100)|round(1) }}%
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Export Options -->
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <div class="d-flex justify-content-end">
+                            <button type="button" class="btn btn-outline-primary me-2" onclick="exportToCSV()">
+                                <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export to CSV
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+                                <i class="bi bi-printer me-1"></i>Print Report
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Set date range helpers
+function setDateRange(period) {
+    const today = new Date();
+    let startDate, endDate = today;
+    
+    switch(period) {
+        case 'week':
+            const dayOfWeek = today.getDay();
+            const diff = today.getDate() - dayOfWeek + (dayOfWeek == 0 ? -6 : 1); // adjust when day is Sunday
+            startDate = new Date(today.setDate(diff));
+            break;
+        case 'month':
+            startDate = new Date(today.getFullYear(), today.getMonth(), 1);
+            break;
+        case 'quarter':
+            const quarter = Math.floor(today.getMonth() / 3);
+            startDate = new Date(today.getFullYear(), quarter * 3, 1);
+            break;
+    }
+    
+    document.getElementById('start_date').value = startDate.toISOString().split('T')[0];
+    document.getElementById('end_date').value = new Date().toISOString().split('T')[0];
+}
+
+// Export to CSV
+function exportToCSV() {
+    const table = document.getElementById('reportTable');
+    const rows = table.querySelectorAll('tr');
+    let csv = [];
+    
+    for (let i = 0; i < rows.length - 1; i++) { // -1 to exclude footer
+        const row = [];
+        const cols = rows[i].querySelectorAll('td, th');
+        
+        for (let j = 0; j < cols.length; j++) {
+            let cellText = cols[j].innerText.replace(/\n/g, ' ').replace(/,/g, ';');
+            row.push('"' + cellText + '"');
+        }
+        csv.push(row.join(','));
+    }
+    
+    const csvContent = csv.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'office_hours_report_' + new Date().toISOString().split('T')[0] + '.csv';
+    link.click();
+    window.URL.revokeObjectURL(url);
+}
+
+// Initialize DataTable if entries exist
+{% if entries %}
+$(document).ready(function() {
+    $('#reportTable').DataTable({
+        "pageLength": 50,
+        "order": [[ 1, "desc" ]],
+        "searching": true,
+        "paging": true,
+        "info": true
+    });
+});
+{% endif %}
+
+// Set default date range to current month
+document.addEventListener('DOMContentLoaded', function() {
+    const startDate = document.getElementById('start_date');
+    const endDate = document.getElementById('end_date');
+    
+    if (!startDate.value || !endDate.value) {
+        const today = new Date();
+        const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+        
+        startDate.value = firstDay.toISOString().split('T')[0];
+        endDate.value = today.toISOString().split('T')[0];
+    }
+});
+</script>
+{% endblock %}
